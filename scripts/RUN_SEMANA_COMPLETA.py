@@ -98,6 +98,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jornada", type=int, help="comprueba que la jornada coincide con el boleto")
     parser.add_argument("--bote", type=float, help="bote supuesto: solo para EV estimado")
     parser.add_argument("--presupuesto", type=int, default=8, help="número de columnas, de 1 a 8")
+    parser.add_argument(
+        "--sin-dobles",
+        action="store_true",
+        help="una sola columna con todo sencillo (equivale a --presupuesto 1)",
+    )
     args = parser.parse_args(argv)
     contract = columns_contract()
     if not 1 <= args.presupuesto <= contract["columns_per_ticket"]:
@@ -160,8 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     path = settings.SALIDA_DIR / f"boleto_completo_{label}.json"
     write_json(path, package)
     print(f"Paquete {'de demostración' if args.demo else 'semanal'}: {path}", flush=True)
+    presupuesto = 1 if args.sin_dobles else args.presupuesto
     cmd = [sys.executable, str(ROOT / "scripts" / "OPTIMIZADOR_BOLETO.py"),
-           "--boleto", str(path), "--presupuesto", str(args.presupuesto), "--bote", str(bote)]
+           "--boleto", str(path), "--presupuesto", str(presupuesto), "--bote", str(bote)]
     result = subprocess.run(cmd, cwd=ROOT)
     return result.returncode
 

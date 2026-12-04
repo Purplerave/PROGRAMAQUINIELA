@@ -321,16 +321,28 @@ def build_recommendation_for_match(match: dict) -> dict:
     }
 
 
-def build_package(jornada: int, use_model: bool = True, cutoff: object = None) -> dict:
-    return _build_package(jornada, use_model, cutoff)[0]
+def build_package(
+    jornada: int,
+    use_model: bool = True,
+    cutoff: object = None,
+    n_dobles: int | None = None,
+) -> dict:
+    return _build_package(jornada, use_model, cutoff, n_dobles=n_dobles)[0]
 
 
-def _build_package(jornada: int, use_model: bool, cutoff: object) -> tuple[dict, dict]:
+def _build_package(
+    jornada: int,
+    use_model: bool,
+    cutoff: object,
+    n_dobles: int | None = None,
+) -> tuple[dict, dict]:
     """Construye el paquete completo para una jornada.
 
     Args:
         jornada: Número de jornada
         use_model: Si True, intenta usar el modelo maestro para predicciones
+        n_dobles: None usa el contrato (3 dobles); 0 genera una sola columna
+            con los 14 favoritos, sin dobles.
 
     Returns:
         Paquete JSON con toda la información de la jornada
@@ -399,10 +411,11 @@ def _build_package(jornada: int, use_model: bool, cutoff: object) -> tuple[dict,
             ),
         }
 
-    # 7.5 Boleto optimizado (T2): contrato fijo de columnas (P0 2026-08-04):
-    #     3 dobles = 8 columnas a 0,75 EUR = 6,00 EUR máximo, Pleno al 15 aparte.
-    #     Usa la misma distribución por partido que la recomendación y la API.
-    #     La popularidad LAE solo sirve para ordenar las columnas elegidas.
+    # 7.5 Boleto optimizado (T2): contrato de columnas (P0 2026-08-04).
+    #     Por defecto 3 dobles = 8 columnas a 0,75 EUR = 6,00 EUR máximo;
+    #     con `n_dobles=0` / `--sin-dobles` se genera 1 columna sencilla.
+    #     Pleno al 15 aparte. Usa la misma distribución por partido que la
+    #     recomendación y la API. La popularidad LAE solo ordena columnas.
     boleto_optimizado = None
     try:
         from OPTIMIZADOR_COLUMNAS import optimize_jornada
@@ -431,6 +444,7 @@ def _build_package(jornada: int, use_model: bool, cutoff: object) -> tuple[dict,
             pleno_modelo=pleno_mm,
             cutoff_date=resolved_cutoff,
             jornada_data=data,
+            n_dobles=n_dobles,
         )
         boleto_optimizado["fuentes_probabilidades_por_casilla"] = probability_sources
     except Exception as exc:
@@ -438,7 +452,12 @@ def _build_package(jornada: int, use_model: bool, cutoff: object) -> tuple[dict,
         boleto_optimizado = {"error": f"no_disponible: {exc}"}
 
     # 8. Construir paquete final
+    _boleto = boleto_optimizado if isinstance(boleto_optimizado, dict) else {}
     resumen = {
+        "boleto_n_dobles": _boleto.get("n_dobles"),
+        "boleto_n_columnas": _boleto.get("n_columnas"),
+        "boleto_coste_euros": _boleto.get("coste_euros"),
+        "boleto_aciertos_esperados": _boleto.get("aciertos_esperados"),
         "partidos_con_prediccion": len([p for p in partidos if p.get("num") != 15 and p.get("modelo_maestro", {}).get("disponible") is True]),
         "partidos_sin_prediccion": len([p for p in partidos if p.get("num") != 15 and p.get("modelo_maestro", {}).get("disponible") is not True]),
         "partidos_con_recomendacion": len([p for p in partidos if p.get("num") != 15 and p.get("recomendacion_modelo", {}).get("disponible") is True]),
@@ -520,11 +539,21 @@ def main() -> int:
         help="Guardar predicciones del modelo en salida/predicciones_modelo_J{jornada}.json",
     )
     parser.add_argument("--corte", help="fecha/hora ISO documentada del corte")
+    parser.add_argument(
+        "--sin-dobles",
+        action="store_true",
+        help="Boleto de una sola columna: los 14 partidos a signo simple (sin dobles)",
+    )
     args = parser.parse_args()
     if args.no_model and args.save_predictions:
         parser.error("--no-model y --save-predictions no se pueden combinar")
     try:
-        package, predictions = _build_package(args.jornada, not args.no_model, args.corte)
+        package, predictions = _build_package(
+            args.jornada,
+            not args.no_model,
+            args.corte,
+            n_dobles=0 if args.sin_dobles else None,
+        )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 

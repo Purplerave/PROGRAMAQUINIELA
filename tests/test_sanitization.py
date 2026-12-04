@@ -548,16 +548,17 @@ def test_repository_integration_counts_match():
     """El pipeline debe producir resultados coherentes con los datos reales."""
     result = san.run_pipeline(confirm=False)
     stats = result["stats"]
-    # Conteos actualizados 08/09/2026: +85 filas SP1/SP2_2627 (Highlightly, 41+44).
-    # Cero exclusiones nuevas, cero cierres nuevos (prematch sin close), +85 con tiros.
-    assert stats["input_rows"] == 13560
-    assert stats["output_rows"] == 13531
+    # Conteos actualizados 04/12/2026: SP1/SP2_2627 completos desde
+    # football-data.co.uk (141+173 partidos hasta 03/12/2026) en lugar de la
+    # captura parcial de Highlightly (41+44 hasta 07/09/2026).
+    assert stats["input_rows"] == 13789
+    assert stats["output_rows"] == 13760
     assert stats["excluded_rows"] == 29
     assert stats["exclusion_reasons"]["EMPTY_ROW"] == 3
     assert stats["exclusion_reasons"]["ADMINISTRATIVE_CANDIDATE"] == 21
     assert stats["exclusion_reasons"]["MISSING_REQUIRED_ODDS"] == 5
-    assert stats["has_real_close"] == 5894
-    assert stats["has_shots"] == 10301  # +85 (SP1/SP2_2627 con HS/HST)
+    assert stats["has_real_close"] == 6208
+    assert stats["has_shots"] == 10530  # SP1/SP2_2627 con HS/HST
     assert stats["suspicious_odds"] == 4
 
 

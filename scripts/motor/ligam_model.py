@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 import unicodedata
 from datetime import datetime
 from pathlib import Path
@@ -27,8 +28,8 @@ from scipy.optimize import minimize
 ROOT = Path(__file__).resolve().parents[2]
 XI = 0.0025          # decay algo mas rapido: mas datos por temporada
 GOLES_MAX = 8
-TEMPORADAS = [("PRIMERA", ["2324.csv", "2425.csv", "2526.csv"]),
-              ("SEGUNDA", ["2425.csv", "2526.csv"])]
+TEMPORADAS = [("PRIMERA", ["2324.csv", "2425.csv", "2526.csv", "2627.csv"]),
+              ("SEGUNDA", ["2425.csv", "2526.csv", "2627.csv"])]
 
 ALIAS = {
     "ath madrid": "atletico", "atletico madrid": "atletico", "at madrid": "atletico",
@@ -43,7 +44,7 @@ ALIAS = {
     "getafe": "getafe", "sevilla": "sevilla", "valencia": "valencia",
     "levante": "levante", "alaves": "alaves", "alavés": "alaves",
     "espanyol": "espanyol", "villarreal": "villarreal", "rayo vallecano": "rayo",
-    "rayo": "rayo", "barcelona": "barcelona", "real madrid": "rmadrid",
+    "rayo": "rayo", "vallecano": "rayo", "barcelona": "barcelona", "real madrid": "rmadrid",
     "oviedo": "oviedo", "real oviedo": "oviedo", "albacete": "albacete",
     "cadiz": "cadiz", "cádiz": "cadiz", "valladolid": "valladolid",
     "cordoba": "cordoba", "córdoba": "cordoba", "granada": "granada",
@@ -76,9 +77,6 @@ def canon_ligam(nombre: str) -> str:
     return n
 
 
-import re
-
-
 def cargar_historico() -> list[dict]:
     partidos = []
     for division, archivos in TEMPORADAS:
@@ -87,7 +85,7 @@ def cargar_historico() -> list[dict]:
                 if division == "PRIMERA" else ROOT / "DATOS" / "historico_raw" / division / f"SP2_{arch}"
             if not ruta.exists():
                 continue
-            with open(ruta, encoding="utf-8", errors="replace") as f:
+            with open(ruta, encoding="utf-8-sig", errors="replace") as f:
                 for r in csv.DictReader(f):
                     try:
                         fecha = datetime.strptime(r.get("Date", ""), "%d/%m/%Y")

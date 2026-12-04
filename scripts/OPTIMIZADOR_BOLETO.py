@@ -71,7 +71,7 @@ def parse_casillas(data: dict) -> list[dict]:
 
 
 def cargar_casillas(ruta_boleto: Path) -> tuple[list[dict], list[str]]:
-    return parse_casillas(json.loads(ruta_boleto.read_text(encoding="utf-8"))), []
+    return parse_casillas(json.loads(ruta_boleto.read_text(encoding="utf-8-sig"))), []
 
 
 def top_k_hojas(probs: list[list[float]], k: int) -> list[tuple[float, tuple[int, ...]]]:
@@ -202,6 +202,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--boleto", type=Path, required=True, help="ruta boleto_completo_J*.json")
     ap.add_argument("--presupuesto", type=int, default=8, help="columnas a jugar: 1..8")
+    ap.add_argument("--sin-dobles", action="store_true", help="una sola columna sencilla (equivale a --presupuesto 1)")
     ap.add_argument("--bote", type=float, help="importe supuesto para EV (por defecto, el del boleto)")
     ap.add_argument("--precio", type=float, default=columns_contract()["price_per_column"])
     ap.add_argument("--kappa", type=float, default=3000.0)
@@ -209,14 +210,15 @@ def main() -> int:
     args = ap.parse_args()
     try:
         raw = args.boleto.read_bytes()
-        data = json.loads(raw)
+        data = json.loads(raw.decode("utf-8-sig"))
         casillas = parse_casillas(data)
         jornada = data.get("jornada")
         demo = data.get("demo", False)
         if type(jornada) is not int or jornada < 1 or type(demo) is not bool:
             raise ValueError("jornada o indicador demo inválidos")
         jackpot = args.bote if args.bote is not None else float(data.get("bote_eur", 0))
-        output = optimize_weekly(casillas, budget=args.presupuesto, jackpot=jackpot, price=args.precio,
+        presupuesto = 1 if args.sin_dobles else args.presupuesto
+        output = optimize_weekly(casillas, budget=presupuesto, jackpot=jackpot, price=args.precio,
                                  kappa=args.kappa, temperature=args.temperatura)
         output.update(jornada=jornada, demo=demo, entrada=args.boleto.name,
                       entrada_sha256=hashlib.sha256(raw).hexdigest(), avisos=[])

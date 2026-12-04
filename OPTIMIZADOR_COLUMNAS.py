@@ -2,13 +2,14 @@
 
 Contrato de columnas (P0, auditoría externa 04/08/2026, `CONFIG_MOTOR_V2.json`):
 
-    - 3 dobles sobre los 14 partidos del bloque principal.
-    - 8 columnas (2^3).
+    - Por defecto: 3 dobles sobre los 14 partidos del bloque principal.
+    - Por defecto: 8 columnas (2^3).
+    - Opción `n_dobles=0` / `--sin-dobles`: 1 columna con los 14 sencillos.
     - 0,75 EUR por columna.
-    - Coste máximo del boleto: 6,00 EUR.
+    - Coste máximo por defecto del boleto: 6,00 EUR.
     - El Pleno al 15 se mantiene separado (signo 1X2 + marcador por buckets).
 
-Método de selección:
+Método de selección (por defecto):
 
     1. Se evalúan EXHAUSTIVAMENTE las C(14, 3) = 364 combinaciones posibles
        de tres dobles sobre los 14 partidos principales.
@@ -389,6 +390,24 @@ def _prob_for(match: dict, fuente_prob: str, override: dict | None) -> np.ndarra
     return pct_to_prob(match.get(fuente_prob))
 
 
+def _signo_desde_marcador(score: object) -> str | None:
+    """Infiere 1/X/2 de un marcador numérico `local-visitante`, sin inventar."""
+    if not isinstance(score, str):
+        return None
+    parts = score.strip().split("-")
+    if len(parts) != 2:
+        return None
+    try:
+        home, away = int(parts[0]), int(parts[1])
+    except ValueError:
+        return None
+    if home > away:
+        return "1"
+    if home < away:
+        return "2"
+    return "X"
+
+
 def _optimize_partidos(
     partidos: list[dict],
     *,
@@ -400,14 +419,26 @@ def _optimize_partidos(
     probs_override: dict | None = None,
     pleno_modelo: dict | None = None,
     n_sims: int = 20000,
+    n_dobles: int | None = None,
 ) -> dict:
     """Optimiza el boleto de una lista de partidos bajo el contrato de columnas.
 
-    - Los 14 partidos del bloque principal se cubren con 3 dobles (evaluación
-      exhaustiva de las 364 combinaciones) y 11 simples: 8 columnas en total.
+    - Por defecto, los 14 partidos del bloque principal se cubren con 3 dobles
+      (evaluación exhaustiva de las 364 combinaciones) y 11 simples: 8 columnas.
+    - `n_dobles=0` genera un boleto de una sola columna con los 14 favoritos.
     - El Pleno al 15 (pleno_num) se excluye del desarrollo y se juega aparte.
     """
     contract = columns_contract()
+    if n_dobles is not None:
+        if type(n_dobles) is not int or not 0 <= n_dobles <= contract["doubles"]:
+            raise ValueError(f"n_dobles debe estar entre 0 y {contract['doubles']}")
+        columns = 2 ** n_dobles
+        contract = {
+            **contract,
+            "doubles": n_dobles,
+            "columns_per_ticket": columns,
+            "max_cost": round(columns * contract["price_per_column"], 2),
+        }
     if pleno_num != 15:
         raise ValueError("Contrato 14+1: el Pleno debe ocupar la casilla 15")
     if type(n_sims) is not int or n_sims < 1 or not math.isfinite(alpha) or alpha < 0:
@@ -441,7 +472,7 @@ def _optimize_partidos(
     dev_comunidad = dev_from_field(main_matches, "comunidad")
     developments: dict[str, list[tuple]] = {
         "Boleto modelo (favoritos)": dev_singles(probs),
-        "Boleto optimizado (3 dobles)": [s for _, s in selected],
+        f"Boleto optimizado ({contract['doubles']} dobles)": [s for _, s in selected],
     }
     if not public_missing:
         developments["Boleto popular (público)"] = dev_singles(public)
@@ -450,7 +481,7 @@ def _optimize_partidos(
     if dev_comunidad:
         developments["Boleto comunidad"] = dev_comunidad
     column_sets: dict[str, list[tuple[str, ...]]] = {
-        "8 columnas del boleto": all_cols,
+        f"{n_columns} columnas del boleto": all_cols,
     }
     sims = monte_carlo(probs, developments, column_sets, n_sims=n_sims)
 
@@ -474,6 +505,8 @@ def _optimize_partidos(
             pleno_info["goles_conjuntos"] = mm.get("goles_conjuntos")
             pleno_info["lambdas"] = mm.get("lambdas")
             pleno_info["seleccion"] = mm.get("seleccion")
+            if pleno_info.get("signo") is None:
+                pleno_info["signo"] = _signo_desde_marcador(pleno_info.get("marcador_predicho"))
 
     return {
         "jornada": jornada,
@@ -518,11 +551,13 @@ def optimize_jornada(
     n_sims: int = 20000,
     cutoff_date: object = None,
     jornada_data: dict | None = None,
+    n_dobles: int | None = None,
 ) -> dict:
     """Optimiza el boleto de una jornada completa (14 partidos + pleno aparte).
 
-    El contrato de columnas es FIJO (3 dobles = 8 columnas = 6,00 EUR) y se
-    lee de `CONFIG_MOTOR_V2.json`; no hay presupuesto configurable.
+    El contrato por defecto es FIJO (3 dobles = 8 columnas = 6,00 EUR) y se
+    lee de `CONFIG_MOTOR_V2.json`. Con `n_dobles=0` se genera una sola columna
+    con los 14 favoritos, sin dobles.
 
     probs_override: dict {num_partido: {"1": p1, "X": px, "2": p2}} con las
     probabilidades del modelo (si se proporcionan, tienen prioridad sobre
@@ -542,7 +577,7 @@ def optimize_jornada(
     return _optimize_partidos(
         matches, jornada=jornada, fuente_prob=fuente_prob, publico=publico,
         alpha=alpha, pleno_num=pleno_num, probs_override=probs_override,
-        pleno_modelo=pleno_modelo, n_sims=n_sims,
+        pleno_modelo=pleno_modelo, n_sims=n_sims, n_dobles=n_dobles,
     )
 
 
@@ -550,7 +585,7 @@ def optimize_jornada(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Optimizador de boletos de La Quiniela (contrato: 3 dobles = 8 columnas = 6,00 EUR)"
+        description="Optimizador de boletos de La Quiniela (por defecto 3 dobles = 8 columnas = 6,00 EUR; --sin-dobles: 1 columna)"
     )
     parser.add_argument("--jornada", type=int, required=True, help="número de jornada (DATOS/QUINIELA15_J{N}.json)")
     parser.add_argument("--probabilidades", type=str, default=None, help="JSON con probabilidades del modelo (opcional)")
@@ -559,6 +594,11 @@ def main() -> None:
     parser.add_argument("--alpha", type=float, default=0.6, help="exponente de valor anti-popularidad (solo ranking de columnas)")
     parser.add_argument("--pleno-num", type=int, choices=(15,), default=15, help="casilla fija del Pleno (15)")
     parser.add_argument("--n-sims", type=int, default=20000)
+    parser.add_argument(
+        "--sin-dobles",
+        action="store_true",
+        help="Una sola columna: los 14 partidos a signo simple (sin dobles)",
+    )
     args = parser.parse_args()
 
     override = None
@@ -566,7 +606,7 @@ def main() -> None:
         probs_file = Path(args.probabilidades)
         if not probs_file.exists():
             raise FileNotFoundError(f"No existe {probs_file}")
-        with open(probs_file, encoding="utf-8") as fh:
+        with open(probs_file, encoding="utf-8-sig") as fh:
             prob_data = json.load(fh)
         items = prob_data if isinstance(prob_data, list) else prob_data.get("partidos", [])
         override = {}
@@ -584,6 +624,7 @@ def main() -> None:
         args.jornada, fuente_prob=args.fuente_prob, publico=args.publico,
         alpha=args.alpha, pleno_num=args.pleno_num,
         probs_override=override or None, n_sims=args.n_sims,
+        n_dobles=0 if args.sin_dobles else None,
     )
 
     contract = payload["contrato"]

@@ -36,8 +36,9 @@ comprueba el código de salida y `fecha_generacion`.
 | `origen_prediccion` | string | `motor_v4`, `manual_pendiente` o `manual_revisado`. Un proxy sin origen explícito queda `manual_pendiente`. |
 
 Las recomendaciones de este bloque son diagnósticos por partido. El boleto
-optimizado de tres dobles está por separado en el paquete local; usa los
-mismos vectores 1X2, pero respeta el presupuesto global.
+optimizado está por separado en el paquete local; por defecto usa tres dobles
+(8 columnas) y con `n_dobles=0`/`--sin-dobles` genera una sola columna sencilla;
+usa los mismos vectores 1X2 y respeta el presupuesto global.
 
 Los porcentajes de una fuente externa son comparativos: no son cuotas de
 mercado, ni probabilidades validadas del motor. No se genera un 33/33/33 como

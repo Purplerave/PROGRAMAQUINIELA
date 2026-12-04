@@ -18,6 +18,7 @@ import pytest
 
 from OPTIMIZADOR_COLUMNAS import (
     SIGN_INDEX,
+    _signo_desde_marcador,
     build_double_development,
     columns_contract,
     coverage_distribution,
@@ -202,6 +203,29 @@ def test_jornada_real_contrato_3_dobles_8_columnas():
     selected = [(d["label"], tuple(d["signos"])) for d in desarrollo]
     assert len(enumerate_columns(selected)) == 8
     assert payload["contrato"] == columns_contract()
+
+
+def test_jornada_real_sin_dobles_una_columna():
+    payload = optimize_jornada(74, fuente_prob="q15", publico="lae", n_sims=2000, n_dobles=0)
+    assert payload["n_dobles"] == 0
+    assert payload["n_columnas"] == 1
+    assert payload["coste_euros"] == 0.75
+    assert payload["contrato"]["doubles"] == 0
+    assert payload["contrato"]["columns_per_ticket"] == 1
+    assert len(payload["desarrollo"]) == 14
+    assert all(len(d["signos"]) == 1 for d in payload["desarrollo"])
+    selected = [(d["label"], tuple(d["signos"])) for d in payload["desarrollo"]]
+    assert len(enumerate_columns(selected)) == 1
+    assert payload["evaluacion_exhaustiva"]["n_combinaciones"] == 1
+
+
+def test_signo_desde_marcador_pleno():
+    assert _signo_desde_marcador("1-1") == "X"
+    assert _signo_desde_marcador("2-1") == "1"
+    assert _signo_desde_marcador("1-2") == "2"
+    assert _signo_desde_marcador("0-0") == "X"
+    assert _signo_desde_marcador("M-1") is None
+    assert _signo_desde_marcador(None) is None
 
 
 def test_jornada_real_probabilidades_exactas_y_evaluacion_exhaustiva():

@@ -31,7 +31,7 @@
       "hash_estricto": true,
       "notas": "Es la base del backtest oficial. No se imputan cuotas de cierre ausentes (7.663 filas) ni tiros ausentes (3.234 filas).",
       "hashes": {
-        "DATOS/historico_raw/FUENTE_2627.md": "d495ca088ae4b1e20a144ab51d05e2a76beb1425ce7f78947f0b85284f8b55d5",
+        "DATOS/historico_raw/FUENTE_2627.md": "54cb9532de435e121b7a4e243152a258c717e576e4b3fa4754322cd39bc6cb14",
         "DATOS/historico_raw/PRIMERA/SP1_1011.csv": "447870c073febe4ad7136a33a421af9b432ee6c3162500aedf70f8e1a8bfa5a5",
         "DATOS/historico_raw/PRIMERA/SP1_1112.csv": "fc44a77e2ae439e426f13ce00244ea978b0d88ff8a20649765563efd7ee383f2",
         "DATOS/historico_raw/PRIMERA/SP1_1213.csv": "9fba4298e7fe68943d742cbfb2a26e481fa1f47ea03c9cf1479a8dce468b36a4",
@@ -48,7 +48,7 @@
         "DATOS/historico_raw/PRIMERA/SP1_2324.csv": "c124815dae7337325a67623fa05493ef870f67f78828aa86b0f60d5bea20f0fc",
         "DATOS/historico_raw/PRIMERA/SP1_2425.csv": "bb544fa35b029896047a4bd7c12f3c8e50ff40451bb582c003549482fdeaa8a8",
         "DATOS/historico_raw/PRIMERA/SP1_2526.csv": "95596a8dbb8adb1bd7e9b86701c279569955477ae97c77bc1c146375da81b1c3",
-        "DATOS/historico_raw/PRIMERA/SP1_2627.csv": "dd5a30122e2863296f6f47f7631aa151dae5dc29f2c6000cbfbc7d28f0f0d75a",
+        "DATOS/historico_raw/PRIMERA/SP1_2627.csv": "f647b8b98ae88c2308961c487bef0662c4cebe96e57c5031c96252292595219d",
         "DATOS/historico_raw/SEGUNDA/SP2_1011.csv": "720f71c0e64752316cabab2963acb20fcf1845c1bbdbda7151df8b9a8b6af097",
         "DATOS/historico_raw/SEGUNDA/SP2_1112.csv": "2ebae5fd4967ce19a1bed1e186ddc86e948ec542619b41efc9b8a41995a4859b",
         "DATOS/historico_raw/SEGUNDA/SP2_1213.csv": "54f672ee03ba51d84648e07fac1ba54598cc07c169b2248f7ca076b91a322a3b",
@@ -65,7 +65,7 @@
         "DATOS/historico_raw/SEGUNDA/SP2_2324.csv": "590dcbc359583621d18615dea0d7d85ecb55446611484d767b3fe600deed0e71",
         "DATOS/historico_raw/SEGUNDA/SP2_2425.csv": "b9f07dc4cb1b8824dabff663c2f2171b15ebb132d1b05622ac37a391e93a8351",
         "DATOS/historico_raw/SEGUNDA/SP2_2526.csv": "ed4d982d3dcbb16176386fe5370c85b9abac38996328eb2a577ca920c21139ba",
-        "DATOS/historico_raw/SEGUNDA/SP2_2627.csv": "baee1a361d159a0fcb1390e6f8ed36fa4242d39aa8d25cda36d50bb9f6ba7670"
+        "DATOS/historico_raw/SEGUNDA/SP2_2627.csv": "20f7e274c9353363bfeb50fd9e4cfd1cbc7cb6277b033f894915f414d0a72519"
       }
     },
     {
@@ -195,7 +195,8 @@
         "DATOS/QUINIELA15_J69.json",
         "DATOS/QUINIELA15_J72.json",
         "DATOS/QUINIELA15_J73.json",
-        "DATOS/QUINIELA15_J74.json"
+        "DATOS/QUINIELA15_J74.json",
+        "DATOS/QUINIELA15_J27.json"
       ],
       "descripcion": "Combinaciones y escrutinios oficiales de La Quiniela/Quiniela15 (2023-2026) y boletos de ejemplo.",
       "origen": "Loterías y Apuestas del Estado (LAE) y portales de resultados",
@@ -223,7 +224,8 @@
         "DATOS/QUINIELA15_J69.json": "849662ebe0336d47b930810ff07791b73c78d57eb4f2318afe934ad61be58d85",
         "DATOS/QUINIELA15_J72.json": "fa7162a4a2a52904c49731f82b773e7142314a5cf556193b6896be06c9fe4b57",
         "DATOS/QUINIELA15_J73.json": "5b89a7ac6c4a0ed608d70271d0449137200ebeb6f3a5011b3e66a5481c0ea171",
-        "DATOS/QUINIELA15_J74.json": "82b6525f0a776f7f263105df728c7ba70a2c46233b77dd7ffa4350fa72e473d1"
+        "DATOS/QUINIELA15_J74.json": "82b6525f0a776f7f263105df728c7ba70a2c46233b77dd7ffa4350fa72e473d1",
+        "DATOS/QUINIELA15_J27.json": "12d50598dac0a9aaf794e4bb999783e279b6ccf17498c4a9c7ece95c84936473"
       }
     },
     {

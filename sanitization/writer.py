@@ -20,6 +20,9 @@ from __future__ import annotations
 import csv
 import json
 import math
+import os
+import shutil
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -249,11 +252,27 @@ def write_all_outputs(
     # Preflight: comprobar que los cuatro destinos no existen
     _preflight_check(validated, OUTPUT_FILENAMES)
 
-    # Escritura: todos los destinos están libres
-    csv_path = write_clean_csv(sanitized_rows, validated, OUTPUT_FILENAMES[0], confirm=True)
-    excl_path = write_clean_csv(excluded_rows, validated, OUTPUT_FILENAMES[1], confirm=True)
-    manifest_path = write_manifest(manifest, validated, OUTPUT_FILENAMES[2], confirm=True)
-    stats_path = write_manifest(stats, validated, OUTPUT_FILENAMES[3], confirm=True)
+    # Escribir primero todo en un staging bajo el directorio permitido; mover
+    # solo al final. Si falla serialización o CSV, no se crean salidas parciales.
+    staging = Path(tempfile.mkdtemp(dir=validated, prefix=".tmp-quiniela-"))
+    try:
+        staged_clean = write_clean_csv(sanitized_rows, staging, OUTPUT_FILENAMES[0], confirm=True)
+        staged_excl = write_clean_csv(excluded_rows, staging, OUTPUT_FILENAMES[1], confirm=True)
+        staged_manifest = write_manifest(manifest, staging, OUTPUT_FILENAMES[2], confirm=True)
+        staged_stats = write_manifest(stats, staging, OUTPUT_FILENAMES[3], confirm=True)
+
+        csv_path = validated / OUTPUT_FILENAMES[0]
+        excl_path = validated / OUTPUT_FILENAMES[1]
+        manifest_path = validated / OUTPUT_FILENAMES[2]
+        stats_path = validated / OUTPUT_FILENAMES[3]
+
+        os.replace(staged_clean, csv_path)
+        os.replace(staged_excl, excl_path)
+        os.replace(staged_manifest, manifest_path)
+        os.replace(staged_stats, stats_path)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
     return {
         "clean": csv_path,
         "excluded": excl_path,

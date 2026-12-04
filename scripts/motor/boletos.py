@@ -37,7 +37,7 @@ def validate_jornada(data: object, jornada: int) -> list[dict]:
 def load_jornada_json(jornada: int) -> dict:
     """Carga la captura local, con la misma validación para cada consumidor."""
     path = settings.DATOS_DIR / f"QUINIELA15_J{jornada}.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     validate_jornada(data, jornada)
     return data
 
