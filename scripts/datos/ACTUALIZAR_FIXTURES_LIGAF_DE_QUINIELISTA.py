@@ -41,15 +41,14 @@ CLUBES_LIGAF_UNICOS = {
 }
 
 
-def es_candidata_ligaf(local: str, visitante: str) -> tuple[bool, int]:
+def es_candidata_ligaf(local: str, visitante: str, universo: set[str]) -> tuple[bool, int]:
     cl, cv = canon(local), canon(visitante)
     unicos = {cl, cv} & CLUBES_LIGAF_UNICOS
-    ambos = cl in _UNIVERSE and cv in _UNIVERSE
+    ambos = cl in universo and cv in universo
     return ambos, len(unicos)
 
 
 def cargar_universo() -> set[str]:
-    global _UNIVERSE
     ruta = ROOT / "DATOS" / "ligaf" / "ligaf_resultados_2324_dated.csv"
     universo = set()
     if ruta.exists():
@@ -61,7 +60,6 @@ def cargar_universo() -> set[str]:
     universo |= CLUBES_LIGAF_UNICOS | {"atletico", "athletic", "rmadrid", "rso",
                                         "betis", "sevilla", "villarreal", "granada",
                                         "eibar", "espanyol", "valencia", "levante"}
-    _UNIVERSE = universo
     return universo
 
 
@@ -81,10 +79,12 @@ def main():
         return
     partidos = parse_and_validate(xml_bytes, args.jornada, args.temporada)
 
-    cargar_universo()
+    universo = cargar_universo()
     filas = []
     for p in partidos:
-        cand, n_unicos = es_candidata_ligaf(p.get("local", ""), p.get("visitante", ""))
+        cand, n_unicos = es_candidata_ligaf(
+            p.get("local", ""), p.get("visitante", ""), universo
+        )
         if cand:
             revisar = 1 if n_unicos == 0 else 0
             filas.append({"numero": p["num"], "local": p["local"],
