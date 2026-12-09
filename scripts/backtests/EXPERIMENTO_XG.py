@@ -20,6 +20,8 @@ Uso:
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+from collections.abc import Iterator
 
 import numpy as np
 import pandas as pd
@@ -36,11 +38,15 @@ XG_FEATURE_COLUMNS = [
 ]
 
 
-_ORIG_FEATURE_COLUMNS = None  # se fija en main() antes de parchear
-
-
-def _extended_feature_columns() -> list[str]:
-    return _ORIG_FEATURE_COLUMNS() + XG_FEATURE_COLUMNS
+@contextmanager
+def _feature_columns_with(extra_columns: list[str]) -> Iterator[None]:
+    """Extiende las features solo durante un brazo y restaura incluso si falla."""
+    original = motor.feature_columns
+    motor.feature_columns = lambda: original() + extra_columns
+    try:
+        yield
+    finally:
+        motor.feature_columns = original
 
 
 def _load_features() -> pd.DataFrame:
@@ -61,7 +67,6 @@ def _select_window(df: pd.DataFrame, solo_primera: bool) -> pd.DataFrame:
 
 
 def main() -> int:
-    global _ORIG_FEATURE_COLUMNS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--solo-primera", action="store_true",
                         help="limitar al histórico de Primera")
@@ -79,28 +84,19 @@ def main() -> int:
         print("No hay temporadas de test disponibles (se necesitan ≥2 temporadas).")
         return 1
 
-    _ORIG_FEATURE_COLUMNS = motor.feature_columns
-
     results = []
-    for _brazo, extra_cols, label in [
-        ("A_sin_xg", [], "Sin xG"),
-        ("B_con_xg", XG_FEATURE_COLUMNS, "Con xG"),
-    ]:
-        if extra_cols:
-            motor.feature_columns = _extended_feature_columns
-        else:
-            motor.feature_columns = _ORIG_FEATURE_COLUMNS
+    for extra_cols, label in [([], "Sin xG"), (XG_FEATURE_COLUMNS, "Con xG")]:
         acc, mkt, hits = [], [], []
-        for season in target_seasons:
-            _, metrics = motor.run_season_backtest(df, season)
-            m = metrics["latest_season_model"]
-            acc.append(m["accuracy_simple"])
-            mkt.append(m["accuracy_market_favorite"])
-            hits.append(m["mean_hits_3_dobles"])
-            print(f"  [{label:6s}] {season}: acc={m['accuracy_simple']:.2%} "
-                  f"mkt={m['accuracy_market_favorite']:.2%} "
-                  f"3dobles={m['mean_hits_3_dobles']:.3f}")
-        motor.feature_columns = _ORIG_FEATURE_COLUMNS
+        with _feature_columns_with(extra_cols):
+            for season in target_seasons:
+                _, metrics = motor.run_season_backtest(df, season)
+                m = metrics["latest_season_model"]
+                acc.append(m["accuracy_simple"])
+                mkt.append(m["accuracy_market_favorite"])
+                hits.append(m["mean_hits_3_dobles"])
+                print(f"  [{label:6s}] {season}: acc={m['accuracy_simple']:.2%} "
+                      f"mkt={m['accuracy_market_favorite']:.2%} "
+                      f"3dobles={m['mean_hits_3_dobles']:.3f}")
         results.append({
             "brazo": label,
             "seasons": len(target_seasons),
