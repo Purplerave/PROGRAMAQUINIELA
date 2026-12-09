@@ -24,7 +24,12 @@ help:
 
 lint:
 	$(PYTHON) -m ruff check .
-	git diff --check
+	@# Espacios en blanco: lo commiteado en la rama (como CI) y además lo
+	@# todavía sin commitear, que es lo que se revisa justo antes de commitear.
+	@base=$$(git merge-base $(DIFF_BASE) HEAD 2>/dev/null || echo HEAD); \
+		git diff --check "$$base" HEAD && \
+		git diff --check && \
+		git diff --cached --check
 
 audit: lint
 	@mkdir -p salida

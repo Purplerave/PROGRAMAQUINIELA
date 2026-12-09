@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 import urllib.request
 import hashlib
+from datetime import UTC, datetime
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OUT_PRIMERA = PROJECT_ROOT / "DATOS" / "historico_raw" / "PRIMERA" / "SP1_2526.csv"
@@ -28,7 +29,13 @@ URLS_REAL = {
 def try_download(url: str, dest: Path) -> bool:
     try:
         print(f"Bajando {url} -> {dest.name} ...")
-        data = urllib.request.urlopen(url, timeout=15).read()
+        # El timeout va como nombre (`timeout=`): el 3.er posicional es `cafile`.
+        # `urlopen` no abre solo HTTPS, así que se valida el esquema antes de salir.
+        if not url.startswith("https://"):
+            print("  -> rechazado: solo se descargan URLs https")
+            return False
+        with urllib.request.urlopen(url, timeout=15) as response:
+            data = response.read()
         # validacion minima: debe tener header Div,Date
         if b"Div,Date" not in data[:500]:
             print(f"  -> contenido no valido (primeros 200b): {data[:200]!r}")
@@ -39,7 +46,7 @@ def try_download(url: str, dest: Path) -> bool:
         lines = data.decode("utf-8", errors="ignore").strip().splitlines()
         print(f"  -> OK {len(lines)-1} partidos sha256:{sha}...")
         return True
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print(f"  -> fallo: {e}")
         return False
 
@@ -69,7 +76,8 @@ def main() -> int:
         else:
             # placeholder trazable: no inventa cuotas, solo documenta intento
             placeholder = dest.with_suffix(".pendiente.txt")
-            placeholder.write_text(f"Pendiente descarga 2025-26 desde {url}\nIntentado y no disponible el {__import__('datetime').datetime.utcnow().isoformat()}Z\n\nUsar highlightly como puente hasta que football-data publique 25/26.\n", encoding="utf-8")
+            ahora = datetime.now(UTC).replace(tzinfo=None).isoformat()
+            placeholder.write_text(f"Pendiente descarga 2025-26 desde {url}\nIntentado y no disponible el {ahora}Z\n\nUsar highlightly como puente hasta que football-data publique 25/26.\n", encoding="utf-8")
             print(f"  -> placeholder {placeholder.name}")
     if not ok_any:
         print("\nSin internet o 25/26 aun no publicado -> usa HIGHLIGHTLY_ENRIQUECIDO como puente (paper_trading con timestamp real).")
