@@ -8,6 +8,29 @@ Este documento registra los experimentos realizados, sus configuraciones y sus r
 
 ---
 
+## 2026-12-17 — REVISION_19 (CEO): de-marginado power de cuotas → ADOPTADO
+- **Objetivo:** corregir el sesgo favorito-apuesta larga del reparto proporcional en las probabilidades implícitas del mercado.
+- **Protocolo:** cribado mecánico sobre 13.760 partidos (transformación sin ajuste a resultados) + walk-forward completo 2019-20 a 2026-27 (6.208 partidos, config producción).
+- **Resultado:** Brier 0,60087 → 0,60043; LogLoss 1,00429 → 1,00363; acierto 50,29 % → 50,32 %; 3 dobles 8,481 → 8,518. Variante Shin mejora menos y se descarta.
+- **Referencia:** `REVISION_19_MEJORAS_CEO_2026-12-17.md`, `experimentos_ceo/EXPERIMENTO_A_DEMARGINADO.py`.
+
+## 2026-12-17 — REVISION_19 (CEO): dobles por ganancia esperada (p_2nd) → ADOPTADO
+- **Objetivo:** sustituir el score ad-hoc de dobles por la regla óptima teórica: doblar los 3 partidos con mayor P(segundo signo); E[hits] es aditivo y doblar añade exactamente p_2nd.
+- **Protocolo:** pareado por bloques de 15 sobre las mismas 413 bloques walk-forward (v4: +0,0823 ± 0,045 aciertos/bloque, McNemar p=0,050; v5: −0,019, p=0,82 → inocuo). Verificación contra jornadas LAE reales (68 jornadas, premios reales): premio medio 1,15 → 1,94 €.
+- **Resultado:** adoptado; se eliminan de la selección los pesos `double_draw_weight`, `double_disagreement_weight`, `double_segunda_bonus` y la penalización de sobreconfianza (en desuso, documentados en config).
+- **Referencia:** `REVISION_19_MEJORAS_CEO_2026-12-17.md`, `experimentos_ceo/EXPERIMENTO_B_DOBLES_ESPERANZA.py`.
+
+## 2026-12-17 — REVISION_19 (CEO): Pleno al 15 con lambdas implícitas del mercado → ADOPTADO
+- **Objetivo:** ajustar (λ_local, λ_visit) de Dixon-Coles a las probabilidades 1X2 del mercado al corte en vez de usar medias rodantes de goles.
+- **Protocolo:** walk-forward 6.208 partidos; acierto bucket (16 buckets), marcador top-1 y top-3; fallback a lambdas de forma sin mercado.
+- **Resultado:** bucket 13,39 % → 14,88 % (McNemar p=0,0049); top-1 13,34 % → 14,48 %; top-3 34,79 % → 38,61 %. En el backtest oficial v5 (rho por temporada): bucket 14,61 %, top-3 38,56 %. Blends forma/mercado descartados (el mercado puro domina). En 66 plenos reales LAE la diferencia no es significativa (13 vs 11).
+- **Referencia:** `REVISION_19_MEJORAS_CEO_2026-12-17.md`, `experimentos_ceo/EXPERIMENTO_C_PLENO_MERCADO.py`, `scripts/motor/lambdas_mercado.py`.
+
+## 2026-12-17 — REVISION_19 (CEO): boletos reales LAE con premios reales → HERRAMIENTA (no cambio de motor)
+- **Objetivo:** evaluar el contrato de 6 € (3 dobles = 8 columnas) sobre jornadas oficiales con premios reales por categoría.
+- **Resultado:** 68 jornadas evaluables (las internacionales quedan fuera del dominio Primera/Segunda): retorno medio 1,15-1,94 € por 6 € jugados. El RTP sin Pleno es estructuralmente bajo; métrica prospectiva para el registro append-only.
+- **Referencia:** `experimentos_ceo/EXPERIMENTO_D_BOLETOS_REALES.py`.
+
 ## 2026-08-03 — xG Understat via Kaggle (fuente alternativa)
 - **Objetivo:** Obtener xG historico de La Liga sin pasar por el bloqueo de
   Cloudflare de understat.com.
