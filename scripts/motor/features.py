@@ -76,10 +76,36 @@ def dc_poisson_1x2(
         return poisson_1x2(lambda_home, lambda_away, max_goals)
 
 
+def _power_demargin(p_raw: np.ndarray) -> np.ndarray:
+    """Metodo power: p_i^k con k comun por partido, ajustado para que sumen 1.
+
+    Corrige el sesgo favorito-apuesta larga del reparto proporcional: reduce la
+    probabilidad implicita de los resultados de cuota alta. Busqueda binaria de
+    k en (0, 5), vectorizada. Transformacion mecanica de las cuotas: no ajusta
+    nada contra resultados (sin fuga).
+    """
+    lo = np.full(len(p_raw), 1e-3)
+    hi = np.full(len(p_raw), 5.0)
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        s = (p_raw**mid[:, None]).sum(axis=1)
+        lo = np.where(s > 1.0, mid, lo)
+        hi = np.where(s > 1.0, hi, mid)
+    k = 0.5 * (lo + hi)
+    q = p_raw**k[:, None]
+    return q / q.sum(axis=1, keepdims=True)
+
+
 def implied_probabilities(
-    df: pd.DataFrame, prefix: str, cols: list[str]
+    df: pd.DataFrame, prefix: str, cols: list[str], method: str = "power"
 ) -> pd.DataFrame:
-    """Convierte columnas de cuotas decimales en probabilidades implícitas normalizadas."""
+    """Convierte columnas de cuotas decimales en probabilidades implicitas normalizadas.
+
+    method:
+      - "power": metodo power (REVISION_19). Mejora Brier/LogLoss frente al
+        reparto proporcional; es el metodo activo.
+      - "proporcional": reparto proporcional del margen (metodo historico).
+    """
     if df.empty:
         out = df.copy()
         out[f"{prefix}_1"] = pd.Series(dtype=float)
@@ -90,9 +116,22 @@ def implied_probabilities(
     usable = (np.isfinite(odds) & odds.gt(1.01)).all(axis=1)
     inv = 1 / odds.where(usable, np.nan)
     margin = inv.sum(axis=1)
-    df[f"{prefix}_1"] = inv[cols[0]] / margin
-    df[f"{prefix}_x"] = inv[cols[1]] / margin
-    df[f"{prefix}_2"] = inv[cols[2]] / margin
+    if method == "proporcional":
+        df[f"{prefix}_1"] = inv[cols[0]] / margin
+        df[f"{prefix}_x"] = inv[cols[1]] / margin
+        df[f"{prefix}_2"] = inv[cols[2]] / margin
+        return df
+    if method != "power":
+        raise ValueError(f"metodo de des-marginado desconocido: {method}")
+    odds_arr = odds.where(usable).to_numpy(dtype=float)
+    valid = np.isfinite(odds_arr).all(axis=1)
+    probs = np.full((len(df), 3), np.nan)
+    if valid.any():
+        p_raw = 1.0 / odds_arr[valid]
+        probs[valid] = _power_demargin(p_raw)
+    df[f"{prefix}_1"] = probs[:, 0]
+    df[f"{prefix}_x"] = probs[:, 1]
+    df[f"{prefix}_2"] = probs[:, 2]
     return df
 
 
