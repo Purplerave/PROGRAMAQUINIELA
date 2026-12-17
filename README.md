@@ -250,7 +250,7 @@ mejora una subida obtenida solo sobre los mismos datos usados para ajustar.
 ## Qué es (y qué no es) este motor
 
 El motor **no bate al mercado**. Es, con la configuración activa
-(`motor_quinielistico_v4`), **el favorito del mercado más un ajuste pequeño**:
+(`motor_quinielistico_v5`), **el favorito del mercado más un ajuste pequeño**:
 HGB pesa 0,049 y mercado 0,951; logit y Poisson pesan 0. No es un «ensemble de
 mercado + Poisson + ML»: esa descripción es incorrecta y ya no se usa en la
 documentación viva.
@@ -258,6 +258,10 @@ documentación viva.
 Su valor real está en lo demás: generador de boletos (contrato de 3 dobles =
 8 columnas = 6,00 €), optimizador de columnas con probabilidades de cobertura,
 modelo de Pleno al 15 por marcador, sellado temporal sin fuga y trazabilidad.
+La revisión [REVISION_19](REVISION_19_MEJORAS_CEO_2026-12-17.md) añadió tres
+mejoras validadas walk-forward (cuotas de-marginadas por método power, dobles
+por ganancia esperada p₂nd y Pleno al 15 con lambdas implícitas del mercado:
+bucket 13,39 % → 14,88 %, McNemar p=0,0049).
 
 Toda afirmación de ventaja es retrospectiva y no significativa. La evidencia
 prospectiva está a cero: el registro append-only
