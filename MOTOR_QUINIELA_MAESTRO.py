@@ -962,8 +962,18 @@ def season_sort_key(season: object) -> tuple[int, str]:
 
 
 def run_season_backtest(
-    df: pd.DataFrame, target_season: str, selection_mode: str = "production"
+    df: pd.DataFrame,
+    target_season: str,
+    selection_mode: str = "production",
+    train_row_filter=None,
 ) -> tuple[pd.DataFrame, dict]:
+    """Backtest walk-forward de una temporada.
+
+    train_row_filter: callable opcional que recibe el frame de entrenamiento y
+    devuelve una máscara booleana alineada. Permite experimentos de ablación
+    (p. ej. excluir filas sin cuotas de cierre real) sin alterar el camino
+    oficial de producción, que no pasa ningún filtro.
+    """
     usable = df[df["result"].isin(LABEL_MAP)].copy()
     usable["target"] = usable["result"].map(LABEL_MAP)
     usable = usable.sort_values(["date", "division", "home", "away"]).reset_index(drop=True)
@@ -978,6 +988,9 @@ def run_season_backtest(
     test = usable[usable["season"] == target_season].copy()
     # Una temporada anterior puede tener aplazados: la etiqueta sola no basta.
     train = usable[usable["season"].isin(train_seasons) & (usable["date"] < test["date"].min())].copy()
+    if train_row_filter is not None:
+        mask = train_row_filter(train)
+        train = train.loc[mask.fillna(False).astype(bool)].copy()
     if train.empty or test.empty:
         raise ValueError(f"No se puede hacer backtest de {target_season}: train={len(train)} test={len(test)}")
 
