@@ -1,5 +1,10 @@
 {
-  "version": "motor_quinielistico_v4",
+  "version": "motor_quinielistico_v5",
+  "cambios_v5": "REVISION_19 (2026-12-17): des-marginado power en cuotas; dobles por ganancia esperada (p_2nd); Pleno al 15 con lambdas implicitas del mercado. Pesos del ensemble sin cambios.",
+  "mercado": {
+    "desmargen": "power",
+    "nota": "REVISION_19: 'power' mejora Brier/LogLoss del 1X2 frente al reparto proporcional (walk-forward 6.208 partidos). 'proporcional' queda disponible como metodo historico."
+  },
   "historico": {
     "fuente_oficial": "saneado",
     "ruta_saneada": "salida/datos_limpios/historico_saneado.csv",
@@ -40,6 +45,7 @@
     "double_disagreement_weight": 0.2,
     "double_segunda_bonus": 0.05,
     "double_draw_threshold": 0.3,
+    "nota_dobles": "REVISION_19: double_draw_weight/disagreement/segunda_bonus quedan en desuso (se mantienen por compatibilidad). La seleccion de los 3 dobles es por ganancia esperada p_2nd: E[hits] aditivo => doblar los 3 partidos con mayor p del segundo signo.",
     "x_disagreement_strategy": "none",
     "double_avoid_overconfidence": true,
     "double_avoid_overconfidence_threshold": 0.1,
@@ -199,7 +205,9 @@
       "1",
       "2",
       "M"
-    ]
+    ],
+    "lambdas_mercado": true,
+    "nota_lambdas": "REVISION_19: si hay probabilidades 1X2 del mercado al corte, las lambdas DC se ajustan al mercado (acierto bucket 13,39%->14,88%, McNemar p=0,0049). Fallback: lambdas de forma."
   },
   "calibracion_bandas": {
     "enabled": true,

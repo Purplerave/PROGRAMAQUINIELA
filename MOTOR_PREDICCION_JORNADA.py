@@ -305,6 +305,19 @@ def predict_pleno15_from_model(
     lambda_home = float(lambda_home)
     lambda_away = float(lambda_away)
 
+    # REVISION_19: si el mercado 1X2 al corte esta disponible, las lambdas se
+    # ajustan a las probabilidades implicitas (mejor bucket +1,50 pp walk-forward).
+    m1, mx, m2 = (feat_row.get("market_1"), feat_row.get("market_x"), feat_row.get("market_2"))
+    if all(v is not None and pd.notna(v) and np.isfinite(v) for v in (m1, mx, m2)):
+        try:
+            from scripts.motor.lambdas_mercado import lambdas_para_partido
+
+            lambda_home, lambda_away, lambdas_fuente = lambdas_para_partido(
+                float(m1), float(mx), float(m2), None, None, rho=rho
+            )
+        except ValueError:
+            pass  # se conservan las lambdas de forma/media_liga
+
     # Matriz de marcadores con Dixon-Coles (rho validado en T4) o Poisson
     score_probs = dc_score_probs(
         np.array([lambda_home]), np.array([lambda_away]), rho, max_goals=max_goals
@@ -327,9 +340,12 @@ def predict_pleno15_from_model(
     quality = _check_data_quality(feat_row)
     avisos = list(quality["warnings"])
     calidad = quality["quality_score"]
-    if lambdas_fuente != "features_equipo":
+    if lambdas_fuente in ("media_liga", "parcial_media_liga"):
         avisos.append("lambdas_media_liga")
         calidad = round(max(0.0, calidad - 0.25), 2)
+    elif lambdas_fuente == "mercado":
+        # REVISION_19: lambdas implicitas del mercado; mejor calidad, no penaliza.
+        avisos.append("lambdas_mercado_1x2")
 
     model_domain = _in_model_domain(feat_row, partido15)
     if not model_domain:

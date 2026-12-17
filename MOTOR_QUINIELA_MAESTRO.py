@@ -569,6 +569,15 @@ def double_avoid_overconfidence_mask(frame: pd.DataFrame, config: dict, pred_pre
 
 
 def simulate_doubles(frame: pd.DataFrame, pred_prefix: str, config: dict) -> pd.DataFrame:
+    """REVISION_19: seleccion de dobles por ganancia esperada (p_2nd).
+
+    E[hits del boleto] es aditivo por partido y doblar el partido i anade
+    exactamente p_segundo_signo(i). Por tanto, para maximizar la media de
+    aciertos con 3 dobles hay que doblar los 3 partidos con mayor p_2nd:
+    regla optima sin parametros. La regla ad-hoc anterior
+    (1-confianza + w*p_x + w*disagreement) quedo desplazada en walk-forward
+    (+0,082 aciertos/bloque pareado, McNemar p=0,050; REVISION_19).
+    """
     ordered = frame.sort_values(["date", "division", "home", "away"]).reset_index(drop=True).copy()
     # Las reglas de cobertura deben usar cuotas disponibles antes del corte.
     o1 = ordered["open_odd_1"] if "open_odd_1" in ordered.columns else ordered.get("odd_1", [None] * len(ordered))
@@ -583,17 +592,8 @@ def simulate_doubles(frame: pd.DataFrame, pred_prefix: str, config: dict) -> pd.
             o2, strict=False,
         )
     ]
-    confidence = ordered[[f"{pred_prefix}_prob_1", f"{pred_prefix}_prob_x", f"{pred_prefix}_prob_2"]].max(axis=1)
-    score = (
-        (1 - confidence)
-        + config["double_draw_weight"] * ordered[f"{pred_prefix}_prob_x"]
-        + config["double_disagreement_weight"] * ordered["model_disagreement"]
-        + np.where(ordered["division"].eq("Segunda"), config["double_segunda_bonus"], 0.0)
-    )
-    # Regla anti-sobreconfianza: los partidos con divergencia HGB-mercado > umbral
-    # no deben gastar uno de los tres dobles (penalización grande en el score).
-    score = score - np.where(double_avoid_overconfidence_mask(ordered, config, pred_prefix), 1.0, 0.0)
-    ordered["double_value_score"] = score
+    probs = ordered[[f"{pred_prefix}_prob_1", f"{pred_prefix}_prob_x", f"{pred_prefix}_prob_2"]].to_numpy(dtype=float)
+    ordered["double_value_score"] = np.sort(probs, axis=1)[:, 1]
 
     jornada_scores = []
     for start in range(0, len(ordered), 15):
@@ -912,7 +912,12 @@ def add_pleno_al_15(frame: pd.DataFrame, rho: float | None = None) -> pd.DataFra
     """Añade columnas de Pleno al 15 usando Poisson independiente o Dixon-Coles.
 
     Si rho es None, lo lee de la config master_model.dixon_coles (si enabled y use_for_pleno).
+    REVISION_19: si el frame trae probabilidades de mercado validas
+    (market_1/x/2), las lambdas se ajustan al mercado 1X2 (lambdas implicitas,
+    mejor bucket +1,50 pp walk-forward); si no, fallback a las lambdas de forma.
     """
+    from scripts.motor.lambdas_mercado import lambdas_para_partido
+
     out = frame.copy()
     if rho is None:
         try:
@@ -924,15 +929,31 @@ def add_pleno_al_15(frame: pd.DataFrame, rho: float | None = None) -> pd.DataFra
         except Exception:
             rho = 0.0
 
-    buckets_picks = [
-        pleno_bucket_pick(lh, la, rho=rho, max_goals=5)
-        for lh, la in zip(out["lambda_home"], out["lambda_away"], strict=False)
-    ]
-    out["pleno15_top_scores"] = [json.dumps(scores, ensure_ascii=False) for _, _, scores in buckets_picks]
-    out["pleno15_marcador"] = [scores[0]["score"] if scores else None for _, _, scores in buckets_picks]
-    out["pleno15_confianza"] = [scores[0]["prob"] if scores else None for _, _, scores in buckets_picks]
-    out["pleno15_bucket"] = [bucket for bucket, _, _ in buckets_picks]
-    out["pleno15_bucket_prob"] = [prob for _, prob, _ in buckets_picks]
+    fuentes: list[str] = []
+    picks: list[tuple[str, float, list[dict]]] = []
+    for m1, mx, m2, lh, la in zip(
+        out.get("market_1", pd.Series([None] * len(out))),
+        out.get("market_x", pd.Series([None] * len(out))),
+        out.get("market_2", pd.Series([None] * len(out))),
+        out["lambda_home"],
+        out["lambda_away"],
+        strict=False,
+    ):
+        try:
+            lh_use, la_use, fuente = lambdas_para_partido(m1, mx, m2, lh, la, rho=rho)
+        except ValueError:
+            # sin mercado ni forma: bucket vacio (comportamiento anterior)
+            fuentes.append("sin_lambdas")
+            picks.append(("1-1", 0.0, []))
+            continue
+        fuentes.append(fuente)
+        picks.append(pleno_bucket_pick(lh_use, la_use, rho=rho, max_goals=5))
+    out["pleno15_lambda_fuente"] = fuentes
+    out["pleno15_top_scores"] = [json.dumps(scores, ensure_ascii=False) for _, _, scores in picks]
+    out["pleno15_marcador"] = [scores[0]["score"] if scores else None for _, _, scores in picks]
+    out["pleno15_confianza"] = [scores[0]["prob"] if scores else None for _, _, scores in picks]
+    out["pleno15_bucket"] = [bucket for bucket, _, _ in picks]
+    out["pleno15_bucket_prob"] = [prob for _, prob, _ in picks]
     out["pleno15_local_goles_esperados"] = out["lambda_home"]
     out["pleno15_visitante_goles_esperados"] = out["lambda_away"]
     return out
