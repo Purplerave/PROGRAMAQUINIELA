@@ -101,18 +101,17 @@ def _mk_frame():
 def test_doubles_selection_picks_highest_second_prob():
     config = motor.active_hybrid_config()
     frame = _mk_frame()
-    # doble del partido incerto debe estar entre los seleccionados (p_2nd=0.33)
     out = motor.simulate_doubles(frame, "latest", config)
     assert not out.empty and (out["hits_3_dobles"] >= 0).all()
 
 
-def test_expected_gain_rule_dominates_adhoc_score_on_synthetic_block():
-    # En un bloque sintetico, doblar por p_2nd >= doblar por el score ad-hoc
+def test_expected_gain_rule_matches_expected_indices_on_synthetic_block():
+    # los 3 dobles elegidos por el motor son exactamente los de mayor p_2nd
     config = motor.active_hybrid_config()
     rng = np.random.default_rng(7)
     rows = []
     for i in range(15):
-        base = rng.dirichlet([2, 1.2, 1.2] * 1)
+        base = rng.dirichlet([2, 1.2, 1.2])
         p = base / base.sum()
         result = ["1", "X", "2"][int(rng.choice(3, p=p))]
         rows.append({
@@ -129,12 +128,10 @@ def test_expected_gain_rule_dominates_adhoc_score_on_synthetic_block():
     frame = pd.DataFrame(rows)
     out = motor.simulate_doubles(frame, "latest", config)
     probs = frame[["latest_prob_1", "latest_prob_x", "latest_prob_2"]].to_numpy()
-    # los 3 dobles elegidos son exactamente los de mayor p_2nd
     ordered = frame.sort_values(["date", "division", "home", "away"]).reset_index(drop=True)
     p2nd = np.sort(probs, axis=1)[:, 1]
     esperados = set(ordered.index[np.argsort(p2nd)[-3:]].tolist())
     assert not out.empty
-    # re-simulacion con los indices esperados debe coincidir con el motor
     hits = 0
     for idx, row in ordered.iterrows():
         is_double = idx in esperados
