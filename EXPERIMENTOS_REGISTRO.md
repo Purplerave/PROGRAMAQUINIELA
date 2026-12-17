@@ -8,6 +8,26 @@ Este documento registra los experimentos realizados, sus configuraciones y sus r
 
 ---
 
+## 2026-12-18 — Ablación del régimen de cuotas 2010-2019 (fallback apertura)
+- **Objetivo:** cerrar la recomendación de la auditoría del fallback de cierre
+  (2026-12-09): medir la importancia causal del bloque de entrenamiento sin
+  cierres reales (7.552 filas 2010-2019, `market_source=open_b365`) sobre el
+  walk-forward oficial 2019-2026.
+- **Configuración:** brazo control (entrenamiento oficial) vs brazo ablación
+  (solo filas `close_avg`), mismo test, misma configuración de producción
+  congelada, mismas features rodantes. Infraestructura: parámetro opcional
+  `train_row_filter` en `run_season_backtest` (camino oficial sin cambios;
+  465 tests verdes antes y después). Script: `scripts/backtests/ABLACION_REGIMEN_CIERRE.py`.
+- **Resultado:** **COMPLETADO; SIN CAMBIO OPERATIVO (robustez confirmada)**.
+- **Métricas (ventana cerrada 2020-2026, 5.052 partidos comunes):**
+  - Control 50,69 % (mercado +0,218 pp; p=0,386); ablación 50,79 %
+    (+0,317 pp; p=0,263).
+  - **Control vs ablación: −0,099 pp; McNemar p=0,712 → indistinguible.**
+  - 3 dobles 8,429 vs 8,518; Brier 0,5978 vs 0,5977; LogLoss 1,0002 vs 1,0001.
+- **Razón:** el bloque fallback no aporta señal mensurable; las cifras oficiales
+  no dependen materialmente de ese régimen. No se toca el pipeline (regla de
+  freeze prospectivo). Informe: `reports/ABLACION_REGIMEN_CIERRE_2026-12-18.md`.
+
 ## 2026-08-03 — xG Understat via Kaggle (fuente alternativa)
 - **Objetivo:** Obtener xG historico de La Liga sin pasar por el bloqueo de
   Cloudflare de understat.com.

@@ -182,6 +182,16 @@
       "metricas": "Media 3 dobles sin 8.469; con 8.485; delta +0.015",
       "razon": "La cobertura mejora la media de 3 dobles dentro del criterio pre-registrado; no anade cuarto doble ni triple.",
       "referencia": "REVISION_17_COBERTURA_DOBLES.md"
+    },
+    {
+      "id": 16,
+      "fecha": "2026-12-17",
+      "nombre": "ABLACION_REGIMEN_CIERRE: entrenar solo con filas de cierre real (auditoria 2026-12-09)",
+      "resultado": "COMPLETADO; SIN CAMBIO OPERATIVO (robustez confirmada)",
+      "configuracion": "Walk-forward test 2020-2026 (parcial 2026-27); brazo control vs brazo sin filas market_source=open_b365 (7.552 filas 2010-2019); config de produccion congelada; script scripts/backtests/ABLACION_REGIMEN_CIERRE.py; train_row_filter opcional en run_season_backtest",
+      "metricas": "Ventana cerrada 2020-26 (5.052 partidos): control 50.69% vs mercado +0.218pp p=0.386; ablacion 50.79% vs mercado +0.317pp p=0.263; control vs ablacion -0.099pp p=0.712 (indistinguible). 3 dobles 8.429 vs 8.518; Brier 0.5978 vs 0.5977; LogLoss 1.0002 vs 1.0001",
+      "razon": "El bloque 2010-2019 con cuotas fallback no aporta senal mensurable; las metricas oficiales no dependen materialmente de ese regimen. No se toca el pipeline oficial (regla de freeze prospectivo). Informe: reports/ABLACION_REGIMEN_CIERRE_2026-12-18.md",
+      "referencia": "reports/ABLACION_REGIMEN_CIERRE_2026-12-18.md; salida/ablacion_regimen_cierre/"
     }
   ]
 }
