@@ -172,6 +172,9 @@ def load_raw_history(source: str = "original") -> pd.DataFrame:
     return df.sort_values(["date", "division", "home", "away"]).reset_index(drop=True)
 
 
+
+
+
 def top_scorelines(
     lambda_home: float,
     lambda_away: float,
@@ -561,7 +564,7 @@ def double_avoid_overconfidence_mask(frame: pd.DataFrame, config: dict, pred_pre
     hgb = frame[hgb_cols].to_numpy(dtype=float)
     mkt = frame[market_cols].to_numpy(dtype=float)
     top = hgb.argmax(axis=1)
-    diff = hgb[np.arange(len(hgb)), top] - mkt[np.arange(len(mkt)), top]
+    diff = hgb[np.arange(len(hgb)), top] - mkt[np.arange(len(hgb)), top]
     return diff > threshold
 
 
@@ -831,6 +834,7 @@ def optimize_hybrid_config(train: pd.DataFrame) -> tuple[Pipeline | None, Pipeli
         for block in val_blocks:
             evaluation = evaluate_config(block, "opt", config)
             scores.append(evaluation["score"])
+
         mean_score = np.mean(scores)
         std_score = np.std(scores)
         # Métrica de estabilidad: penalizamos la variabilidad entre temporadas
