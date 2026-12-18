@@ -8,6 +8,41 @@ Este documento registra los experimentos realizados, sus configuraciones y sus r
 
 ---
 
+## 2026-12-18 — EV con porcentajes LAE al corte (Plan B del punto D3, id=17)
+- **Objetivo:** validar el motor contra el **dinero real del público** por
+  casilla (porcentajes LAE, XML de quinielista.es con SHA-256) y medir el EV
+  aproximado de las estrategias de casilla; desbloquear la vertiente de
+  validación en vivo de D3 al no existir cuotas de cierre auditadas.
+- **Configuración:** 295 XML auditados (temporadas 2023-24 a 2026-27) →
+  `DATOS/porcentajes_lae/` (dataset local y regenerable con
+  `PREPARAR_PORCENTAJES_LAE.py`; no versionado por peso; fuente documentada en
+  el manifiesto de procedencia); join con alineación k-ésima ocurrencia + ventana de
+  fechas ≤ 6 días + verificación de signo contra la combinación ganadora LAE +
+  cruce con boletos de quiniela15.com (87/87). 1.845 celdas 1X2 y 133 Plenos
+  unibles; cuota aproximada `C/q` con C = 0,4487 (premios/recaudación LAE,
+  220 jornadas, corrección de escala documentada). Control con cuotas B365 para
+  separar señal del motor del sesgo estructural del parimutuel. Script:
+  `scripts/backtests/EV_PORCENTAJES_LAE.py` (14 tests nuevos; suite 479 en verde).
+- **Resultado:** **COMPLETADO; SIN CAMBIO OPERATIVO (D3 desbloqueado en su
+  vertiente de validación en vivo)**.
+- **Métricas clave (n = 1.845):**
+  - Motor 51,38 % vs dinero público 49,54 %: **+1,84 pp, McNemar p = 0,0137,
+    IC95 [+0,43; +3,31] pp → el motor BATE al dinero público.**
+  - Motor vs cuotas B365 +0,16 pp (p = 0,749): indistinguible del mercado fuerte.
+  - El dinero público pierde 1,68 pp frente a las cuotas (p = 0,0239): mercado débil.
+  - Curva de valor h/q monotona 0,655 → 2,092, estable en 4 temporadas, PERO el
+    control con cuotas B365 reproduce la misma curva → es el **sesgo
+    estructural favorito-frenado** del parimutuel, no señal exclusiva del motor.
+  - EV aproximado: favorito público −61,1 %; pick motor −56,4 %; casillas
+    valor Δ≥0,10 −10,9 % (EV teórico del motor +10,5 %: sobrepromete ~20 pp).
+  - Pleno al 15 (n = 133): top-bucket motor 16,54 % vs dinero 13,53 %
+    (+3,01 pp, p = 0,557, ns; seguir en vivo). En vivo 26-27 (n = 182):
+    53,30 % vs 54,95 % (p = 0,549).
+- **Razón:** no se toca el pipeline (freeze); acciones: no usar porcentajes LAE
+  crudos como probabilidades en el optimizador parimutuel (D5) sin de-bias;
+  repetir la captura al cierre de cada jornada 26-27 y re-evaluar el Pleno con
+  n ≥ 400. Informe: `reports/EV_PORCENTAJES_LAE_2026-12-18.md`.
+
 ## 2026-12-18 — Ablación del régimen de cuotas 2010-2019 (fallback apertura)
 - **Objetivo:** cerrar la recomendación de la auditoría del fallback de cierre
   (2026-12-09): medir la importancia causal del bloque de entrenamiento sin
