@@ -192,6 +192,16 @@
       "metricas": "Ventana cerrada 2020-26 (5.052 partidos): control 50.69% vs mercado +0.218pp p=0.386; ablacion 50.79% vs mercado +0.317pp p=0.263; control vs ablacion -0.099pp p=0.712 (indistinguible). 3 dobles 8.429 vs 8.518; Brier 0.5978 vs 0.5977; LogLoss 1.0002 vs 1.0001",
       "razon": "El bloque 2010-2019 con cuotas fallback no aporta senal mensurable; las metricas oficiales no dependen materialmente de ese regimen. No se toca el pipeline oficial (regla de freeze prospectivo). Informe: reports/ABLACION_REGIMEN_CIERRE_2026-12-18.md",
       "referencia": "reports/ABLACION_REGIMEN_CIERRE_2026-12-18.md; salida/ablacion_regimen_cierre/"
+    },
+    {
+      "id": 17,
+      "fecha": "2026-12-17",
+      "nombre": "EV_PORCENTAJES_LAE: validar el motor contra el dinero real del publico al corte (Plan B de D3)",
+      "resultado": "COMPLETADO; SIN CAMBIO OPERATIVO (D3 desbloqueado en su vertiente de validacion en vivo)",
+      "configuracion": "Mercado: porcentajes LAE por casilla al corte (quinielista.es XML, 295 ficheros con SHA-256, temporadas 2023-24..2026-27). Resultados: combinacion ganadora LAE (historicas) y walk-forward oficial (viva 26-27). Join con alineacion k-esima ocurrencia + ventana de fechas 6 dias + verificacion de signo contra combinacion LAE + cruce con boletos quiniela15.com. 1.845 celdas 1X2 unidas y 133 plenos. Script scripts/backtests/EV_PORCENTAJES_LAE.py; semilla bootstrap 20260824",
+      "metricas": "Pareado global (n=1845): motor 51.38% vs dinero publico 49.54% (+1.84pp, McNemar p=0.0137, IC95 [0.43,3.31]pp) -> el motor BATE al dinero publico. Motor vs cuotas B365: +0.16pp p=0.749 (indistinguible). Brier motor 0.5889 vs publico 0.6131; LogLoss 0.9863 vs 1.0231. Curva de valor h/q monotona 0.655->2.092, estable en 4 temporadas, PERO el control con cuotas B365 da la misma curva (0.657->2.767): es el sesgo estructural favorito-frenado del dinero publico, no senal exclusiva del motor. Estrategias con cuota aproximada C/q (C=0.4487 mediana premios/recaudacion LAE, 220 jornadas): favorito publico -61.1%, pick motor -56.4%, valor delta>=0.10 -10.9% (EV teorico del motor +10.5%: sobreconfianza documentada). Pleno al 15 (n=133): top-bucket motor 16.54% vs publico 13.53% (+3.01pp, p=0.557, ns). En vivo 26-27 (n=182): motor 53.30% vs publico 54.95% (p=0.549); Brier motor 0.558 vs publico 0.564",
+      "razon": "El motor bate al dinero publico (mercado debil: el publico pierde ~1.7pp frente a cuotas B365) pero no a las cuotas. El valor aparente motor-vs-publico es el sesgo favorito-frenado del parimutuel, presente igualmente para las cuotas. EV real negativo en todas las estrategias de casilla bajo la aproximacion honesta (takeout ~45-55%). Conclusiones accionables: (1) no usar porcentajes LAE crudos como probabilidades en el optimizador parimutuel (D5); de-bias con probabilidades del motor; (2) porcentajes LAE quedan operativos como mercado de referencia del boleto completo para validacion en vivo (captura mensual); (3) sin cambio en el pipeline oficial (freeze)",
+      "referencia": "reports/EV_PORCENTAJES_LAE_2026-12-18.md; salida/ev_porcentajes_lae/; DATOS/porcentajes_lae/"
     }
   ]
 }
